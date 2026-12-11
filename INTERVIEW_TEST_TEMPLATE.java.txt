@@ -1,0 +1,48 @@
+package ca.parth.interview;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ca.parth.interview.framework.ApiTestBase;
+import io.restassured.response.Response;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class InterviewApiTest extends ApiTestBase {
+
+    @Test
+    void returnsExpectedResource() {
+        Response response = get("/ACTUAL_ENDPOINT");
+
+        assertStatus(response, 200);
+        assertJsonValue(response, "ACTUAL_FIELD", "EXPECTED_VALUE");
+    }
+
+    @Test
+    void createsAResource() {
+        Response response = post(
+                "/ACTUAL_ENDPOINT",
+                Map.of("name", "Example"));
+
+        assertStatus(response, 201);
+        assertThat(extractString(response, "id")).isNotBlank();
+    }
+
+    @Test
+    void rejectsMissingRequiredField() {
+        Response response = post("/ACTUAL_ENDPOINT", Map.of());
+
+        assertError(response, 400, "error", "required-field-name");
+    }
+
+    @Test
+    void createdResourceCanBeRead() {
+        Response created = post("/ACTUAL_ENDPOINT", Map.of("name", "Example"));
+        assertStatus(created, 201);
+
+        String id = extractString(created, "id");
+        Response fetched = get("/ACTUAL_ENDPOINT/" + id);
+
+        assertStatus(fetched, 200);
+        assertJsonValue(fetched, "id", id);
+    }
+}
